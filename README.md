@@ -2,15 +2,15 @@
 
 This is a VST3/AU waveshaper plugin made with [JUCE](https://juce.com/). The sole purpose of this plugin is to showcase and test the performance of my `ParametricWaveshaper` class in [punk_dsp](https://github.com/gmoican/punk_dsp).
 
-Shoutout to []().
+Shoutout to [THM Studio](https://thmstudio.com/blog/how-i-made-a-guitar-amp-plugin/) for his blog post; I am mostly copying his work.
 
-[![ParametricWaveshaper](https://github.com/gmoican/Waveshaper/actions/workflows/build.yml/badge.svg)](https://github.com/gmoican/Waveshaper/actions/workflows/build.yml)
+[![ParametricWaveshaper](https://github.com/gmoican/ParametricWaveshaper/actions/workflows/build.yml/badge.svg)](https://github.com/gmoican/ParametricWaveshaper/actions/workflows/build.yml)
 
 ![DemoImage](docs/demo.png)
 
 ## Introduction
 
-The `ParametricWaveshaper` class implements a waveshaping algorithm characterized by a single parameter. In this repo, the `parameter` can be manipulated as a plugin parameter; I am also working on a separate demo plugin where the `parameter` is adjusted by an envelope follower.
+The `ParametricWaveshaper` class implements a waveshaping algorithm characterized by a single parameter. In this repo, the `parameter` can be manipulated as a plugin parameter; check out [this repo](https://github.com/gmoican/PEWaveshaper) for an implementation where the `parameter` is adjusted by an envelope follower.
 
 Check out the following picture to see the visual representation of how the `parameter` affects the waveshaping function:
 
