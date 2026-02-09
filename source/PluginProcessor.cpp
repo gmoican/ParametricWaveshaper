@@ -1,0 +1,255 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+//==============================================================================
+ParametricWaveshaperProcessor::ParametricWaveshaperProcessor()
+: AudioProcessor (BusesProperties()
+#if ! JucePlugin_IsMidiEffect
+#if ! JucePlugin_IsSynth
+                  .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
+#endif
+                  .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+#endif
+                  ), apvts(*this, nullptr, "Parameters", createParams())
+{
+}
+
+ParametricWaveshaperProcessor::~ParametricWaveshaperProcessor()
+{
+}
+
+//==============================================================================
+const juce::String ParametricWaveshaperProcessor::getName() const
+{
+    return JucePlugin_Name;
+}
+
+bool ParametricWaveshaperProcessor::acceptsMidi() const
+{
+#if JucePlugin_WantsMidiInput
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool ParametricWaveshaperProcessor::producesMidi() const
+{
+#if JucePlugin_ProducesMidiOutput
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool ParametricWaveshaperProcessor::isMidiEffect() const
+{
+#if JucePlugin_IsMidiEffect
+    return true;
+#else
+    return false;
+#endif
+}
+
+double ParametricWaveshaperProcessor::getTailLengthSeconds() const
+{
+    return 0.0;
+}
+
+int ParametricWaveshaperProcessor::getNumPrograms()
+{
+    return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
+    // so this should be at least 1, even if you're not really implementing programs.
+}
+
+int ParametricWaveshaperProcessor::getCurrentProgram()
+{
+    return 0;
+}
+
+void ParametricWaveshaperProcessor::setCurrentProgram (int index)
+{
+    juce::ignoreUnused (index);
+}
+
+const juce::String ParametricWaveshaperProcessor::getProgramName (int index)
+{
+    juce::ignoreUnused (index);
+    return {};
+}
+
+void ParametricWaveshaperProcessor::changeProgramName (int index, const juce::String& newName)
+{
+    juce::ignoreUnused (index, newName);
+}
+
+// =========== PARAMETER LAYOUT ====================
+juce::AudioProcessorValueTreeState::ParameterLayout ParametricWaveshaperProcessor::createParams()
+{
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    
+    // Input Gain (dB)
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+                                                           Parameters::driveId,
+                                                           Parameters::driveName,
+                                                           juce::NormalisableRange<float>(Parameters::driveMin, Parameters::driveMax, 0.1f),
+                                                           Parameters::driveDefault
+                                                           )
+               );
+    
+    // Output Gain (dB)
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+                                                           Parameters::outGainId,
+                                                           Parameters::outGainName,
+                                                           juce::NormalisableRange<float>(Parameters::outGainMin, Parameters::outGainMax, 0.1f),
+                                                           Parameters::outGainDefault
+                                                           )
+               );
+    
+    // Bias (Pre in-gain)
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+                                                           Parameters::preBiasId,
+                                                           Parameters::preBiasName,
+                                                           juce::NormalisableRange<float>(Parameters::biasMin, Parameters::biasMax, 0.01f),
+                                                           Parameters::biasDefault
+                                                           )
+               );
+    
+    // Bias (Post in-gain)
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+                                                           Parameters::postBiasId,
+                                                           Parameters::postBiasName,
+                                                           juce::NormalisableRange<float>(Parameters::biasMin, Parameters::biasMax, 0.01f),
+                                                           Parameters::biasDefault
+                                                           )
+               );
+    
+    // Parameter
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+                                                           Parameters::paramId,
+                                                           Parameters::paramName,
+                                                           juce::NormalisableRange<float>(Parameters::paramMin, Parameters::paramMax, 0.001f),
+                                                           Parameters::paramDefault
+                                                           )
+               );
+    
+    // Mix (%)
+    layout.add(std::make_unique<juce::AudioParameterFloat>(
+                                                           Parameters::mixId,
+                                                           Parameters::mixName,
+                                                           juce::NormalisableRange<float>(Parameters::mixMin, Parameters::mixMax, 1.0f),
+                                                           Parameters::mixDefault
+                                                           )
+               );
+    
+    return layout;
+}
+
+//==============================================================================
+void ParametricWaveshaperProcessor::updateParameters()
+{
+    ws.setDrive_dB( apvts.getRawParameterValue(Parameters::driveId)->load() );
+    ws.setOutGain_dB( apvts.getRawParameterValue(Parameters::outGainId)->load() );
+    
+    ws.setBiasPre( apvts.getRawParameterValue(Parameters::preBiasId)->load() );
+    ws.setBiasPost( apvts.getRawParameterValue(Parameters::postBiasId)->load() );
+    
+    ws.setParam( apvts.getRawParameterValue(Parameters::paramId)->load() );
+    
+    ws.setMix( apvts.getRawParameterValue(Parameters::mixId)->load() );
+}
+
+void ParametricWaveshaperProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+{
+    // juce::dsp::ProcessSpec spec;
+    // spec.maximumBlockSize = samplesPerBlock;
+    // spec.numChannels = getTotalNumOutputChannels();
+    // spec.sampleRate = sampleRate;
+    // waveshaper.prepare(spec);
+    juce::ignoreUnused(sampleRate, samplesPerBlock);
+    
+    updateParameters();
+}
+
+void ParametricWaveshaperProcessor::releaseResources()
+{
+    // When playback stops, you can use this as an opportunity to free up any
+    // spare memory, etc.
+}
+
+bool ParametricWaveshaperProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+#if JucePlugin_IsMidiEffect
+    juce::ignoreUnused (layouts);
+    return true;
+#else
+    // This is the place where you check if the layout is supported.
+    // In this template code we only support mono or stereo.
+    if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::mono()
+        && layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
+        return false;
+    
+    // This checks if the input layout matches the output layout
+#if ! JucePlugin_IsSynth
+    if (layouts.getMainOutputChannelSet() != layouts.getMainInputChannelSet())
+        return false;
+#endif
+    
+    return true;
+#endif
+}
+
+void ParametricWaveshaperProcessor::processBlock (juce::AudioBuffer<float>& buffer,
+                                                  juce::MidiBuffer& midiMessages)
+{
+    juce::ignoreUnused (midiMessages);
+    
+    juce::ScopedNoDenormals noDenormals;
+    auto totalNumInputChannels  = getTotalNumInputChannels();
+    auto totalNumOutputChannels = getTotalNumOutputChannels();
+    
+    // Clear any unused output channel
+    for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
+        buffer.clear (i, 0, buffer.getNumSamples());
+    
+    // Update params
+    updateParameters();
+    
+    // Process
+    ws.processBuffer(buffer);
+}
+
+//==============================================================================
+bool ParametricWaveshaperProcessor::hasEditor() const
+{
+    return true; // (change this to false if you choose to not supply an editor)
+}
+
+juce::AudioProcessorEditor* ParametricWaveshaperProcessor::createEditor()
+{
+    return new PluginEditor (*this);
+    // return new juce::GenericAudioProcessorEditor (*this);
+}
+
+//==============================================================================
+void ParametricWaveshaperProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    // You should use this method to store your parameters in the memory block.
+    // You could do that either as raw data, or use the XML or ValueTree classes
+    // as intermediaries to make it easy to save and load complex data.
+    juce::ignoreUnused (destData);
+}
+
+void ParametricWaveshaperProcessor::setStateInformation (const void* data, int sizeInBytes)
+{
+    // You should use this method to restore your parameters from this memory block,
+    // whose contents will have been created by the getStateInformation() call.
+    juce::ignoreUnused (data, sizeInBytes);
+}
+
+//==============================================================================
+// This creates new instances of the plugin..
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new ParametricWaveshaperProcessor();
+}
